@@ -20,11 +20,29 @@ Write, review, or improve OpenCode agent skills (`SKILL.md` files).
 
 Load when creating a new skill, editing an existing one, or optimizing a skill's description or structure.
 
+### sensitive-info-check
+
+Scan files, commits, and diffs for sensitive information before pushing to GitHub or publishing online.
+
+Load when preparing to push, create a PR, export artifacts, write documentation, or share code/screenshots.
+
+### vision-image
+
+Read and describe images by sending them to the local NInfer vision server (localhost:8080).
+
+Load when asked to read, describe, extract text from, or analyze a local image file.
+
 ## Directory Layout
 
 ```
 skills/
 ├── pdf-document/
+│   └── SKILL.md
+├── sensitive-info-check/
+│   ├── SKILL.md
+│   └── scripts/
+│       └── check-sensitive.sh
+├── vision-image/
 │   └── SKILL.md
 └── write-skill/
     └── SKILL.md
