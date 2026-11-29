@@ -2,6 +2,10 @@
 
 OpenCode agent skills. Each skill is a `SKILL.md` file that provides the agent with reusable instructions for specific tasks.
 
+## License
+
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) — Attribution-NonCommercial
+
 ## Skills
 
 ### pdf-document
