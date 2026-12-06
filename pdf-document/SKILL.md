@@ -24,7 +24,7 @@ Generate professional PDF documents styled with a branded template. Uses the off
 1. **Clone template repo** to a temporary working directory:
     ```bash
     TEMP_DIR=$(mktemp -d)
-    git clone --depth 1 <template-repo-url> "$TEMP_DIR"
+    git clone --depth 1 https://github.com/Erinnom/pdf-template.git "$TEMP_DIR"
     cp "$TEMP_DIR"/* .
     ```
     Then copy these files to your working directory:
@@ -33,6 +33,14 @@ Generate professional PDF documents styled with a branded template. Uses the off
     template.latex       → pandoc template
     template-style.sty   → style package (must be accessible)
     callouts.lua         → pandoc Lua filter
+    ```
+
+    Then apply compatibility patches (required for TeX Live 2026+):
+    ```bash
+    # Fix listings: replace numbers=none with nothing
+    sed -i 's/  keepspaces=true, showstringspaces=false, numbers=none,$/  keepspaces=true, showstringspaces=false,/' template-style.sty
+    # Fix longtable: pandoc generates \\def\\LTcaptype{none} which requires a "none" counter
+    sed -i '/^\\usepackage{calc}/a \\makeatletter\n\\newcounter{none}\n\\makeatother' template.latex
     ```
 
 2. **Write content** using `template.md` as the source structure.
