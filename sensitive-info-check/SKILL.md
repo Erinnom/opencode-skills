@@ -36,6 +36,7 @@ sensitive content.
 - Email addresses (personal and work)
 - Phone numbers, fax numbers
 - Physical addresses, building names, room numbers
+- Home directory paths (`/home/<user>`, `/Users/<user>`, `C:\Users\<user>`) — leak the OS username and directory layout, especially in docs and config examples
 - IP addresses (IPv4 and IPv6) — internal and external
 - MAC addresses
 - GPS coordinates, lat/long
@@ -155,9 +156,21 @@ Re-run the check after remediation to confirm all findings resolved.
 ### Git History
 Sensitive data in old commits is still visible:
 ```bash
-git log -p --all | <script> --stdin
+git log -p --all | <script> -
 git log --all --diff-filter=A --name-only | while read f; do grep -rl "pattern" "$f"; done
 ```
+
+### Documentation & Config Examples
+
+README config snippets and doc examples are a common leak vector: absolute
+paths like `/home/<user>/.config/app/...` reveal the operator's OS username
+and home layout. The script flags the current user's home path as HIGH and
+any other absolute home path as MEDIUM. When **writing** examples destined
+for a repo, use:
+
+- `~/.config/...` (tilde)
+- `$HOME/.config/...` or `<config-dir>/...` (placeholders)
+- Never the machine's real absolute paths
 
 ### Git LFS
 If using LFS, ensure large sensitive files (images, binaries) are LFS-tracked:
@@ -221,6 +234,7 @@ screenshots/
 - **Do NOT** commit `.env` files even for convenience
 - **Do NOT** reference real infrastructure in public discussions
 - **Do NOT** include error messages that reveal internal paths, versions, or config
+- **Do NOT** write absolute home paths (`/home/<user>/...`) into docs, READMEs, or config examples — use `~/...` or `<config-dir>/...` placeholders
 - **Do NOT** share threat intel without verifying sources are declassified
 - **Do NOT** publish architecture diagrams showing real network topology
 
@@ -233,6 +247,7 @@ Before any push, PR, or publication:
 - [ ] Commit messages are sanitized (no sensitive context)
 - [ ] Screenshots/images reviewed for embedded sensitive data
 - [ ] Documentation uses generic examples, not real values
+- [ ] No absolute home directory paths in docs, READMEs, or config examples
 - [ ] Git history checked for previously committed secrets
 - [ ] PDF/document metadata cleaned
 - [ ] No real infrastructure names in public-facing content
@@ -245,5 +260,6 @@ Before any push, PR, or publication:
 |---------|-------|-----|
 | Script not found | Skill not in standard location | Verify `~/.config/opencode/skills/sensitive-info-check/` exists |
 | Too many false positives | Non-strict mode still catching config patterns | Review findings, use `--exclude` for safe patterns |
+| Scanner flags its own source | Pattern lists (agency names, keywords) match the script's own rule lines | Expected — ignore findings pointing at `check-sensitive.sh` source lines |
 | Git history still has secrets | Committing before adding to `.gitignore` | Use `git filter-repo` or `BFG Repo-Cleaner` to rewrite history |
 | LFS files still visible | Not properly tracked by LFS | Add patterns to `.gitattributes` and migrate to LFS |

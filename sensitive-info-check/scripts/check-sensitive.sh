@@ -105,8 +105,12 @@ scan_content() {
     return
   fi
 
-  # Only scan text files (try head -c 8192 for null byte check)
-  if head -c 8192 "$file" 2>/dev/null | tr -d '[:print:][:space:]' | wc -c | awk '{exit ($1 > 3) ? 0 : 1}'; then
+  # Only scan text files: bail out on NUL bytes (the only true binary marker).
+  # NOTE: do NOT count non-printable bytes — multibyte UTF-8 punctuation
+  # (em dashes, accents) would make legit docs look binary and skip them.
+  local nul_bytes
+  nul_bytes=$(head -c 8192 "$file" | tr -dc '\000' | wc -c)
+  if [[ "$nul_bytes" -gt 0 ]]; then
     return
   fi
 
@@ -193,6 +197,23 @@ scan_content() {
     fi
     if echo "$line" | grep -qE '[0-9]{2}/[0-9]{2}/[0-9]{4}'; then
       add_finding "HIGH" "$file" "$line_num" "US date format (MM/DD/YYYY)" "$line"
+    fi
+
+    # ── HIGH: Home directory paths (OS username exposure) ───────────
+    # Absolute paths containing the current user's home leak the OS
+    # username — a common leak vector in docs and config examples.
+    if [[ -n "${USER:-}" ]] && echo "$line" | grep -qE "/(home|Users)/${USER}([^a-zA-Z0-9_-]|$)"; then
+      add_finding "HIGH" "$file" "$line_num" "Absolute path in current user's home (leaks OS username)" "$line"
+    fi
+    if echo "$line" | grep -qiE '[a-z]:[\\/][Uu]sers[\\/][a-zA-Z0-9_.-]+'; then
+      add_finding "HIGH" "$file" "$line_num" "Windows user profile path (leaks OS username)" "$line"
+    fi
+    if echo "$line" | grep -qE '/(home|Users)/[a-zA-Z_][a-zA-Z0-9_-]+'; then
+      if [[ -z "${USER:-}" ]] || ! echo "$line" | grep -qE "/(home|Users)/${USER}([^a-zA-Z0-9_-]|$)"; then
+        if ! echo "$line" | grep -qE '/(home|Users)/(user|username|example|placeholder|yourname|someone|foo|bar)([^a-zA-Z0-9_-]|$)'; then
+          add_finding "MEDIUM" "$file" "$line_num" "Absolute home directory path (username exposure)" "$line"
+        fi
+      fi
     fi
 
     # ── HIGH: Network & Infrastructure ──────────────────────────────
