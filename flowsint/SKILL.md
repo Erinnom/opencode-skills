@@ -43,14 +43,14 @@ The user runs a Flowsint instance (graph-based CTI/OSINT investigation platform)
 - **Flows** (automated investigation sequences): `flowsint_list_flows`, `flowsint_create_flow`, `flowsint_get_flow_raw_materials`.
 - **Analyses**: `flowsint_list_analyses`, `flowsint_create_analysis`. **Scans**: `flowsint_run_scan`. **Type detection**: `flowsint_detect_type`.
 - **AI chat**: `flowsint_list_chats`, `flowsint_create_chat`, `flowsint_send_chat_message`.
-- **Auth/keys**: the MCP server authenticates with `FLOWSINT_TOKEN` — a JWT from Flowsint username/password login. There is **no API-key auth** for the API (`/api/keys` vault entries are third-party enricher credentials, managed via `flowsint_create_vault_key`/`flowsint_list_vault_keys`). On 401 (expired token), run `~/.config/opencode/mcp/flowsint/renew-token.sh` in a terminal — interactive, credentials never pass through the model. Never ask for passwords in chat.
+- **Auth/keys**: the MCP server authenticates with `FLOWSINT_TOKEN` — a JWT from Flowsint username/password login. There is **no API-key auth** for the API (`/api/keys` vault entries are third-party enricher credentials, managed via `flowsint_create_vault_key`/`flowsint_list_vault_keys`). On 401 (expired token), run `~/.config/opencode/mcp/flowsint/renew-token.sh` via the shell tool: without a TTY it opens a desktop terminal window where the user types credentials with hidden input. Tell the user the window is open, wait for their confirmation, then verify with a live call (e.g. `flowsint_get_current_user`). Credentials never pass through the model; never ask for passwords in chat.
 
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
 | Graph endpoint 500 / "Graph not loadable" | Non-native type or invalid field value somewhere in the sketch | Delete the offending node by element ID (`flowsint_delete_node` works on a broken graph); if the ID is unknown, the sketch needs DB-level repair or a rebuild |
-| 401 on every call | `FLOWSINT_TOKEN` JWT expired or invalid | Run `flowsint/renew-token.sh` in a terminal, restart OpenCode |
+| 401 on every call | `FLOWSINT_TOKEN` JWT expired or invalid | Run `flowsint/renew-token.sh` via the shell tool — it opens a desktop terminal window for the user's credentials; config change hot-reloads the MCP server |
 | 422 on node add | Hand-crafted payload missing the required `id` field | Use the MCP tools instead of raw API calls |
 | Health lists lowercase types as `nonNativeTypes` | Stale MCP server process (old build compared types case-sensitively) | The server source is `~/.config/opencode/mcp/flowsint/server.js`; restart OpenCode to reload it after changes |
 | "Type X requires field(s): …" | Missing required fields for the type | Pass them via `fields` (or `value` for the primary field) |
