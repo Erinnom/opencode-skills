@@ -26,24 +26,32 @@ Scan files, commits, and diffs for sensitive information before pushing to GitHu
 
 Load when preparing to push, create a PR, export artifacts, write documentation, or share code/screenshots.
 
-### vision-image
+### pdf-read
 
-Read and describe images by sending them to the local NInfer vision server (localhost:8080).
+Extract and analyze text from PDF files using the pdftotext command.
 
-Load when asked to read, describe, extract text from, or analyze a local image file.
+Load when asked to read, summarize, or search the content of a PDF.
+
+### git-commit
+
+Commit verified changes in git repositories and gate pushes behind a sensitive-information check.
+
+Load when finishing file edits in a repo, or when asked to commit or push.
 
 ## Directory Layout
 
 ```
 skills/
+├── git-commit/
+│   └── SKILL.md
 ├── pdf-document/
+│   └── SKILL.md
+├── pdf-read/
 │   └── SKILL.md
 ├── sensitive-info-check/
 │   ├── SKILL.md
 │   └── scripts/
 │       └── check-sensitive.sh
-├── vision-image/
-│   └── SKILL.md
 └── write-skill/
     └── SKILL.md
 ```
