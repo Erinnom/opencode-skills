@@ -2,6 +2,7 @@
 name: pdf-document
 description: Generate professional PDF documents from Markdown or LaTeX using a branded template. Load when the user asks to create, write, or convert a document to PDF — reports, technical notes, documentation, changelogs, READMEs. Do NOT load for generic Markdown rendering to HTML, plain text formatting, or when no PDF output is requested.
 license: CC-BY-NC-4.0
+last_verified: 2026-12-07
 ---
 
 # Skill: PDF Document Template
@@ -35,12 +36,14 @@ Generate professional PDF documents styled with a branded template. Uses the off
     callouts.lua         → pandoc Lua filter
     ```
 
-    Then apply compatibility patches (required for TeX Live 2026+):
+    Then verify compatibility patches (TeX Live 2026+). The template repo already includes both fixes upstream (commit `df035de`, 2026-12-01): `numbers=none` removed from listings, and `\newcounter{none}` present for longtable (pandoc generates `\def\LTcaptype{none}`). Patch only when a marker is missing — blindly re-applying the longtable patch duplicates `\newcounter{none}` and corrupts the template (`Missing \begin{document}` error):
     ```bash
-    # Fix listings: replace numbers=none with nothing
-    sed -i 's/  keepspaces=true, showstringspaces=false, numbers=none,$/  keepspaces=true, showstringspaces=false,/' template-style.sty
-    # Fix longtable: pandoc generates \\def\\LTcaptype{none} which requires a "none" counter
-    sed -i '/^\\usepackage{calc}/a \\makeatletter\n\\newcounter{none}\n\\makeatother' template.latex
+    # listings fix: apply only if numbers=none is still present
+    grep -q 'numbers=none' template-style.sty && \
+      sed -i 's/  keepspaces=true, showstringspaces=false, numbers=none,$/  keepspaces=true, showstringspaces=false,/' template-style.sty
+    # longtable fix: apply only if the "none" counter is missing
+    grep -q 'newcounter{none}' template.latex || \
+      sed -i '/^\\usepackage{calc}/a \\makeatletter\n\\newcounter{none}\n\\makeatother' template.latex
     ```
 
 2. **Write content** using `template.md` as the source structure.
@@ -68,6 +71,12 @@ Generate professional PDF documents styled with a branded template. Uses the off
      --lua-filter=callouts.lua \
      --highlight-style=tango
    ```
+
+5. **Validate layout** — every document must pass the overlap check before delivery:
+   ```bash
+   python3 scripts/check_overlap.py OUTPUT.pdf   # path relative to this skill's directory
+   ```
+   Exit code 0 and `0 overlap(s)` = OK. Any reported overlap means a table column is too narrow for its content: fix the source (see **Tables** below), recompile, re-run until clean.
 
 ## Workflow — LaTeX Pure
 
@@ -151,6 +160,12 @@ Markdown syntax with `callouts.lua` filter:
 | Right data  |      Value |
 ```
 
+**Column widths and overlaps.** When any source row of a pipe table exceeds ~72 characters, pandoc assigns **relative column widths** proportional to the dash counts in the delimiter row. A column whose width is smaller than its longest *unbreakable* token (monospace domains, IP addresses, bold words, URLs) makes that token spill into the neighbouring column — text visually overlaps in the PDF. Rules:
+
+- Size each delimiter row proportionally to the longest unbreakable token of its column, not to the average content. Domains break only at hyphens; IP addresses and bold words never break.
+- Take width away from prose columns (they wrap fine) and give it to token-heavy ones.
+- After compiling, always run `scripts/check_overlap.py OUTPUT.pdf` (Workflow step 5) — it detects overlaps by word bounding boxes and reports page + words.
+
 ### Code blocks
 Always specify the language for syntax highlighting:
 ```python
@@ -181,3 +196,4 @@ code here
 | Callouts not styled | `callouts.lua` not applied | Include `--lua-filter=callouts.lua` in pandoc flags |
 | Chinese characters fail | Wrong engine for CJK | Use `xelatex` with appropriate font |
 | TOC blank | TOC needs two passes | Run compilation twice or use `latexmk` |
+| Text overlaps in tables | Pipe-table column narrower than an unbreakable token (relative widths from delimiter row) | Rebalance delimiter dash counts per the **Tables** rules; verify with `scripts/check_overlap.py` |
